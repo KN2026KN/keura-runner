@@ -1,0 +1,37 @@
+# 02.12.2026: obserwator źródeł publicznych (przetargi, wiadomości, certyfikaty) + niedzielne sprawdzenie linków keura.eu.
+# Dane publiczne; wynik zapisywany w prywatnym repo KN2026KN/keura (sekret PRIV_TOKEN: Contents RW tylko na keura).
+# Raport do bota robi prywatny „Nocny robot” (zbieranie.yml) ok. 40 min później.
+name: Keura - obserwator źródeł (publiczny)
+on:
+  schedule:
+    - cron: '13 3 * * *'
+  workflow_dispatch:
+permissions: { contents: read }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+concurrency: { group: obserwator, cancel-in-progress: false }
+jobs:
+  o:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_TOKEN }}', fetch-depth: 1 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install --quiet requests beautifulsoup4 openpyxl langdetect
+      - name: Obserwator
+        continue-on-error: true
+        run: |
+          DAY=$(date -u +%Y-%m-%d); mkdir -p data/log
+          python3 obserwator/obserwuj.py > data/log/$DAY-obserwator.txt 2>&1
+      - name: Linki zewnętrzne (niedziela)
+        continue-on-error: true
+        run: if [ "$(date -u +%u)" = "7" ]; then python3 strona/linki.py; fi
+      - name: Zapis w prywatnym repo
+        run: |
+          git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
+          git add data/obserwator data/log data/linki 2>/dev/null || true
+          git commit -qm "Obserwator $(date -u +%Y-%m-%d) (publiczny runner)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done

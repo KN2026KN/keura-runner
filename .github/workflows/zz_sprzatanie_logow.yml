@@ -1,0 +1,15 @@
+# Kasuje logi każdego zakończonego przebiegu (repo publiczne).
+name: Sprzątanie logów
+on:
+  workflow_run:
+    types: [completed]
+    workflows: ["Keura - obserwator źródeł (publiczny)"]
+permissions: { actions: write }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env: { GH_TOKEN: '${{ github.token }}', ID: '${{ github.event.workflow_run.id }}' }
+        run: |
+          for i in 1 2 3 4 5 6; do gh api -X DELETE repos/${{ github.repository }}/actions/runs/$ID/logs >/dev/null 2>&1 && echo usuniete && exit 0; sleep 10; done; echo nie_udalo_sie
