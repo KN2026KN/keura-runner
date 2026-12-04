@@ -1,0 +1,23 @@
+# 04.12.2026: test wyglądu wykresu QuickChart (dane testowe, bez danych firmy); obrazek do prywatnego repo keura (data/log/qc_test.png)
+name: Test wykresu QuickChart
+on:
+  workflow_dispatch:
+    inputs:
+      url: { required: true }
+permissions: { contents: read }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_TOKEN }}', sparse-checkout: data/log }
+      - env: { U: '${{ inputs.url }}' }
+        run: |
+          mkdir -p data/log; curl -s -o data/log/qc_test.png "$U"
+          git config user.name keura-robot; git config user.email robot@keura.eu
+          git add data/log/qc_test.png; git commit -qm "QuickChart test" || true
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
