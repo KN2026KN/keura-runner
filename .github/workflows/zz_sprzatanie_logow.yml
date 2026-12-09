@@ -3,7 +3,7 @@ name: Sprzątanie logów
 on:
   workflow_run:
     types: [completed]
-    workflows: ["Keura - obserwator źródeł (publiczny)"]
+    workflows: ["Keura - obserwator źródeł (publiczny)", "Keura - flagi i nazwy krajów (publiczny)"]
 permissions: { actions: write }
 jobs:
   s:

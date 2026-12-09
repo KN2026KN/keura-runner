@@ -1,0 +1,40 @@
+# 09.12.2026 (kcs, zadanie 4.0): wspólny zestaw flag keura.eu - sprawdzenie 15.01 i 15.07 (decyzja właściciela).
+# Kod: prywatne repo KN2026KN/keura, strona/flagi.py. Zestaw (dane publiczne z flagcdn.com) zapisywany tutaj w flagi/,
+# skąd pobiera go wtyczka kcs na keura.eu; raport do prywatnego repo (data/flagi/), bot/noc.py dołącza go do raportu nocnego.
+name: Keura - flagi i nazwy krajów (publiczny)
+on:
+  schedule:
+    - cron: '41 2 15 1,7 *'
+  workflow_dispatch:
+permissions: { contents: write }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+concurrency: { group: flagi, cancel-in-progress: false }
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 1 }
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_TOKEN }}', fetch-depth: 1, path: priv }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install --quiet requests
+      - name: Flagi
+        run: python3 priv/strona/flagi.py flagi priv/data/flagi
+      - name: Zapis zestawu (repo publiczne)
+        run: |
+          git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
+          git add flagi
+          git commit -qm "Flagi $(date -u +%Y-%m-%d)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+      - name: Zapis raportu (repo prywatne)
+        working-directory: priv
+        run: |
+          git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
+          git add data/flagi
+          git commit -qm "Flagi - raport $(date -u +%Y-%m-%d) (publiczny runner)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
