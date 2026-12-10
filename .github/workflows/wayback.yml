@@ -1,0 +1,29 @@
+# 11.12.2026: kopie źródeł rejestru ISO 19443 w Wayback Machine (adresy publiczne; wynik w prywatnym repo keura, log nie wypisuje adresów)
+name: Keura - kopie źródeł (Wayback)
+on:
+  schedule:
+    - cron: '27 2 7 * *'
+  workflow_dispatch:
+permissions: { contents: read }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+jobs:
+  w:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_TOKEN }}', fetch-depth: 1 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install --quiet requests
+      - name: Wayback
+        continue-on-error: true
+        run: python3 narzedzia/iso19443/wayback.py
+      - name: Zapis
+        run: |
+          git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
+          git add data/iso19443/wayback.json 2>/dev/null || true
+          git commit -qm "Wayback $(date -u +%Y-%m-%d)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
