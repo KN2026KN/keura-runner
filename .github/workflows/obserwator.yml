@@ -20,7 +20,7 @@ jobs:
         with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_TOKEN }}', fetch-depth: 1 }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install --quiet requests beautifulsoup4 openpyxl langdetect
+      - run: pip install --quiet requests beautifulsoup4 openpyxl langdetect pypdf
       - name: Obserwator
         continue-on-error: true
         run: |
