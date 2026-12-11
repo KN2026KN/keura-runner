@@ -1,0 +1,51 @@
+# 11.12.2026: listy firm jądrowych (regulatorzy, projekty, branża) - przeniesione z prywatnego repo keura,
+# bo prywatne minuty GitHub Actions się kończą (90% limitu 11.12.2026). Dane publiczne; wynik w prywatnym KN2026KN/keura
+# (sekret PRIV_TOKEN). Logi idą do pliku, nie na publiczną stronę przebiegu.
+# Krok 1: pobierz listy (każda z osobnym commitem). Krok 2: sprawdzanie firm z list (ISO 19443 w wiadomościach).
+name: Keura - listy firm jądrowych (publiczny)
+on:
+  schedule:
+    - cron: '29 5 * * *'
+  workflow_dispatch:
+    inputs:
+      listy: { description: 'klucze list oddzielone spacją (puste = wszystkie)', required: false, default: '' }
+      tylko_sprawdz: { description: '1 = tylko sprawdzanie firm', required: false, default: '' }
+permissions: { contents: read }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+concurrency: { group: listy, cancel-in-progress: false }
+jobs:
+  l:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_TOKEN }}', fetch-depth: 1 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install --quiet requests beautifulsoup4 pdfplumber
+      - name: Pobierz listy
+        if: github.event.inputs.tylko_sprawdz != '1'
+        continue-on-error: true
+        timeout-minutes: 150
+        run: |
+          git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
+          KL="${{ github.event.inputs.listy }}"
+          [ -z "$KL" ] && KL=$(python3 -c "import re;print(' '.join(re.findall(r\"'([a-z0-9-]+)': \w+\", open('narzedzia/listy/pobierz.py').read().split('LISTY = {')[1].split('}')[0])))")
+          mkdir -p data/log; DAY=$(date -u +%Y-%m-%d)
+          for k in $KL; do
+            timeout 45m python3 narzedzia/listy/pobierz.py $k >> data/log/$DAY-listy.txt 2>&1 || echo "$k przerwane" >> data/log/$DAY-listy.txt
+            git add data/listy data/log/$DAY-listy.txt; git commit -qm "Lista $k $DAY (publiczny runner)" || true
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          done
+      - name: Sprawdzanie firm z list
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
+          git pull --rebase -q || true
+          DAY=$(date -u +%Y-%m-%d); mkdir -p data/log
+          python3 narzedzia/listy/sprawdz.py >> data/log/$DAY-listy.txt 2>&1
+          git add data/listy data/obserwator data/log/$DAY-listy.txt; git commit -qm "Listy: sprawdzenie firm $DAY (publiczny runner)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
