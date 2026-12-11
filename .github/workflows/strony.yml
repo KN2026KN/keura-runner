@@ -1,0 +1,35 @@
+# 11.12.2026: szukanie „19443” na stronach firm - przeniesione z prywatnego keura-certyfikaty (limit minut).
+# Kod i dane w prywatnym KN2026KN/keura, katalog kcs/strony (sekret PRIV_TOKEN). Logi do pliku.
+name: Keura - strony firm 19443 (publiczny)
+on:
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+    inputs:
+      ile: { description: 'ile firm', required: false, default: '50' }
+permissions: { contents: read }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+concurrency: { group: strony, cancel-in-progress: false }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_TOKEN }}', fetch-depth: 1 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install --quiet requests beautifulsoup4
+      - name: Szukanie
+        continue-on-error: true
+        run: |
+          DAY=$(date -u +%Y-%m-%d); mkdir -p data/log
+          python3 kcs/strony/skrypty/strony_firm.py ${{ github.event.inputs.ile || '50' }} >> data/log/$DAY-strony.txt 2>&1
+      - name: Zapis
+        run: |
+          git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
+          git add kcs/strony data/log
+          git commit -qm "Strony firm $(date -u +%Y-%m-%d) (publiczny runner)" || exit 0
+          for i in 1 2 3 4; do git pull --rebase -q && git push -q && break; sleep 10; done
