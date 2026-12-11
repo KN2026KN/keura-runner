@@ -1,0 +1,52 @@
+# 11.12.2026: historia rejestrów ISO 19443 (Wayback) przeniesiona z prywatnego keura-certyfikaty (limit prywatnych minut).
+# Kod i dane w KN2026KN/keura-certyfikaty (PRIV_TOKEN), szyfrowanie KCS_KLUCZ. Logi tylko do pliku /tmp.
+name: Keura - historia rejestrów 19443 (publiczny)
+on:
+  schedule:
+    - cron: '23 5 * * 3'
+  workflow_dispatch:
+    inputs:
+      limit: { description: 'Ile zapisów pobrać', default: '60' }
+permissions: { contents: read, actions: write }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+concurrency: { group: archiwum, cancel-in-progress: false }
+jobs:
+  historia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_TOKEN }}', fetch-depth: 1, ref: main }
+      - run: pip install -q cryptography requests beautifulsoup4
+      - name: Zapisy z Wayback Machine
+        timeout-minutes: 45
+        env: { KCS_LIMIT: '${{ github.event.inputs.limit || ''60'' }}', PYTHONUNBUFFERED: '1' }
+        run: python3 skrypty/historia_wayback.py
+      - name: Wcześniejsze wersje certyfikatów
+        timeout-minutes: 58
+        continue-on-error: true
+        env: { KCS_KLUCZ: '${{ secrets.KCS_KLUCZ }}', KCS_LIMIT: '150', KCS_MINUTY: '40', PYTHONUNBUFFERED: '1' }
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils tesseract-ocr tesseract-ocr-fra tesseract-ocr-deu tesseract-ocr-ita >/dev/null
+          python3 skrypty/wersje_wayback.py
+      - name: Raport (panel keura.eu)
+        id: r
+        if: always()
+        env: { KCS_KLUCZ: '${{ secrets.KCS_KLUCZ }}' }
+        run: python3 skrypty/raport.py
+      - name: Zapisz w repo
+        if: always()
+        run: |
+          git config user.name "keura-robot"; git config user.email "robot@keura.eu"
+          git add -A historia pliki teksty index.json stan.json raport.json
+          git commit -qm "historia: $(date +%F) (publiczny runner)" || exit 0
+          ok=0; for i in 1 2 3; do if git pull --rebase -q; then git push -q && { ok=1; break; }; else git rebase --abort; fi; sleep 5; done
+          [ $ok = 1 ] || { echo "ZAPIS NIEUDANY"; exit 1; }
+      - name: Następna porcja
+        if: success()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          if [ "${{ steps.r.outputs.dalej_archiwum }}" = "1" ]; then gh api -X POST repos/${{ github.repository }}/actions/workflows/archiwum.yml/dispatches -f ref=main
+          elif [ "${{ steps.r.outputs.dalej_historia }}" = "1" ]; then gh api -X POST repos/${{ github.repository }}/actions/workflows/historia.yml/dispatches -f ref=main; fi
