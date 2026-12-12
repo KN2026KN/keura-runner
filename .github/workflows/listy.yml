@@ -10,13 +10,30 @@ on:
     inputs:
       listy: { description: 'klucze list oddzielone spacją (puste = wszystkie)', required: false, default: '' }
       tylko_sprawdz: { description: '1 = tylko sprawdzanie firm', required: false, default: '' }
-permissions: { contents: read }
+permissions: { contents: read, actions: read }
 defaults:
   run:
     shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
 concurrency: { group: listy, cancel-in-progress: false }
 jobs:
+  czy:
+    # 12.12.2026: roboty uruchamia worker Cloudflare (harmonogram GitHub spóźnia się o godziny albo gubi przebiegi);
+    # „schedule” zostaje jako zapas - startuje tylko, gdy dziś (UTC) nie było jeszcze przebiegu z dispatch
+    runs-on: ubuntu-latest
+    outputs: { start: '${{ steps.c.outputs.start }}' }
+    steps:
+      - id: c
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          S=1
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            N=$(gh api "repos/${{ github.repository }}/actions/workflows/listy.yml/runs?event=workflow_dispatch&created=>=$(date -u +%F)&per_page=1" --jq .total_count || echo 0)
+            [ "${N:-0}" -gt 0 ] && S=0
+          fi
+          echo "start=$S" >> "$GITHUB_OUTPUT"
   l:
+    needs: czy
+    if: needs.czy.outputs.start == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
