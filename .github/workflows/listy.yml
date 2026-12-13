@@ -46,6 +46,8 @@ jobs:
         if: github.event.inputs.tylko_sprawdz != '1'
         continue-on-error: true
         timeout-minutes: 150
+        # 13.12.2026: klucz data.go.kr (Korea, lista KHNP khnp-solevendor) - sekret zakłada właściciel; pusty = lista pominięta z opisem błędu
+        env: { DATA_GO_KR_KEY: '${{ secrets.DATA_GO_KR_KEY }}' }
         run: |
           git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
           KL="${{ github.event.inputs.listy }}"
