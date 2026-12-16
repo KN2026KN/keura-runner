@@ -35,7 +35,9 @@ jobs:
     needs: czy
     if: needs.czy.outputs.start == '1'
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    # 16.12.2026: pełny przebieg (35+ list, Playwright) przekracza 150 min - przebiegi 16.12 (01:28 i 05:17 UTC) ucięte po
+    # konferencje-wystawcy / nei-board; listy z końca LISTY (f4n, romatom, ans-buyersguide, ens, bruce, nowe) nie były odświeżane
+    timeout-minutes: 345
     steps:
       - uses: actions/checkout@v5
         with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_TOKEN }}', fetch-depth: 1 }
@@ -49,7 +51,7 @@ jobs:
       - name: Pobierz listy
         if: github.event.inputs.tylko_sprawdz != '1'
         continue-on-error: true
-        timeout-minutes: 150
+        timeout-minutes: 300
         # 13.12.2026: klucz data.go.kr (Korea, lista KHNP khnp-solevendor) - sekret zakłada właściciel; pusty = lista pominięta z opisem błędu
         env: { DATA_GO_KR_KEY: '${{ secrets.DATA_GO_KR_KEY }}' }
         run: |
