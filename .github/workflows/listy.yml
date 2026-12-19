@@ -5,7 +5,8 @@
 name: Keura - listy firm jądrowych (publiczny)
 on:
   schedule:
-    - cron: '29 5 * * *'
+    # 19.12.2026: koniec tygodnia intensywnego (11-18.12) - przebieg raz w miesiącu (1. dnia, 05:29 UTC)
+    - cron: '29 5 1 * *'
   workflow_dispatch:
     inputs:
       listy: { description: 'klucze list oddzielone spacją (puste = wszystkie)', required: false, default: '' }
