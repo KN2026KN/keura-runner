@@ -50,3 +50,6 @@ jobs:
           git add data 2>/dev/null || true
           git commit -qm "Nocny robot $(date -u +%F) (publiczny runner, tymczasowo)" || exit 0
           for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+      - name: Sekrety (przebieg czerwony, gdy właściciel jeszcze ich nie dodał)
+        env: { A: '${{ secrets.TELEGRAM_TOKEN }}', B: '${{ secrets.KCS_EKSPORT_KLUCZ }}' }
+        run: '[ -n "$A" ] && [ -n "$B" ]'
