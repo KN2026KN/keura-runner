@@ -27,7 +27,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_TOKEN }}', fetch-depth: 1 }
-      - run: pip install -q requests && python3 strona/indexnow.py zmienione
+      # 20.12.2026 (właściciel): biblioteki tylko w wersjach wydanych co najmniej 7 dni temu (ochrona przed podmienioną nową wersją, aktualizacja sama)
+      - run: |
+          python3 -m pip install -q --ignore-installed pip==26.3
+          python3 -m pip --version
+          python3 -m pip install -q --uploaded-prior-to "$(date -u -d '-7 days' +%FT%TZ)" requests
+          python3 -m pip show requests | head -2
+          python3 strona/indexnow.py zmienione
       - name: Zapis w prywatnym repo
         if: always()
         run: |
