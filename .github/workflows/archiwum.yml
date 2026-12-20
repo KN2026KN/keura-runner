@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
-        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_TOKEN }}', fetch-depth: 1, ref: main }
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT || secrets.PRIV_TOKEN }}', fetch-depth: 1, ref: main }
       - name: Narzędzia
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils tesseract-ocr tesseract-ocr-fra tesseract-ocr-deu tesseract-ocr-ita tesseract-ocr-spa tesseract-ocr-pol >/dev/null
