@@ -13,6 +13,7 @@ defaults:
   run:
     shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
 concurrency: { group: archiwum, cancel-in-progress: false }
+# 20.12.2026 (właściciel): biblioteki tylko w wersjach wydanych co najmniej 7 dni temu (pip --uploaded-prior-to) - same się aktualizują, ale z opóźnieniem
 jobs:
   czy:
     # 12.12.2026: roboty uruchamia worker Cloudflare (harmonogram GitHub spóźnia się o godziny albo gubi przebiegi);
@@ -40,7 +41,7 @@ jobs:
       - name: Narzędzia
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils tesseract-ocr tesseract-ocr-fra tesseract-ocr-deu tesseract-ocr-ita tesseract-ocr-spa tesseract-ocr-pol >/dev/null
-          pip install -q cryptography requests beautifulsoup4
+          python3 -m pip install -q --ignore-installed pip==26.3 && python3 -m pip install -q --uploaded-prior-to "$(date -u -d '-7 days' +%FT%TZ)" cryptography requests beautifulsoup4
       - name: Pobranie, szyfrowanie, teksty
         timeout-minutes: 65
         env: { KCS_KLUCZ: '${{ secrets.KCS_KLUCZ }}', KCS_LIMIT: '${{ github.event.inputs.limit || ''150'' }}', KCS_MINUTY: '55', PYTHONUNBUFFERED: '1' }

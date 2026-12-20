@@ -8,6 +8,7 @@ permissions: { contents: read }
 defaults:
   run:
     shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+# 20.12.2026 (właściciel): biblioteki tylko w wersjach wydanych co najmniej 7 dni temu (pip --uploaded-prior-to) - same się aktualizują, ale z opóźnieniem
 jobs:
   w:
     runs-on: ubuntu-latest
@@ -17,7 +18,7 @@ jobs:
         with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_TOKEN }}', fetch-depth: 1 }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install --quiet requests
+      - run: python3 -m pip install -q --ignore-installed pip==26.3 && python3 -m pip install -q --uploaded-prior-to "$(date -u -d '-7 days' +%FT%TZ)" requests
       - name: Wayback
         continue-on-error: true
         run: python3 narzedzia/iso19443/wayback.py
