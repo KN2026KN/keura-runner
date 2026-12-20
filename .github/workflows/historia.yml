@@ -36,7 +36,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
-        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT || secrets.PRIV_TOKEN }}', fetch-depth: 1, ref: main }
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main }
       - run: python3 -m pip install -q --ignore-installed pip==26.3 && python3 -m pip install -q --uploaded-prior-to "$(date -u -d '-7 days' +%FT%TZ)" cryptography requests beautifulsoup4
       - name: Zapisy z Wayback Machine
         timeout-minutes: 45
