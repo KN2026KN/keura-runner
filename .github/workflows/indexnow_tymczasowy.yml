@@ -1,0 +1,37 @@
+# TYMCZASOWO 20.12 - 31.12.2026 (decyzja właściciela 20.12.2026: „делаем то что безопасно, остальное ждёт новых минут с 1 января”).
+# Prywatne minuty GitHub w KN2026KN/keura skończyły się 19.12.2026; od 01.01.2027 ten robot znów działa w keura, a ten plik nic nie robi (warunek daty).
+# Kod i dane w prywatnym keura (PRIV_TOKEN), logi kroków tylko w /tmp, po przebiegu kasowane (zz_sprzatanie_logow.yml).
+# IndexNow: zgłoszenie zmienionych stron keura.eu (bez sekretów, dane publiczne). Wynik data/indexnow.json w keura.
+name: Keura - IndexNow (publiczny, tymczasowo)
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+permissions: { contents: read }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+concurrency: { group: indexnow, cancel-in-progress: false }
+jobs:
+  czy:
+    runs-on: ubuntu-latest
+    outputs: { start: '${{ steps.c.outputs.start }}' }
+    steps:
+      - id: c
+        run: if [ "$(date -u +%F)" \< "2027-01-01" ]; then echo start=1 >> "$GITHUB_OUTPUT"; else echo start=0 >> "$GITHUB_OUTPUT"; fi
+  i:
+    needs: czy
+    if: needs.czy.outputs.start == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_TOKEN }}', fetch-depth: 1 }
+      - run: pip install -q requests && python3 strona/indexnow.py zmienione
+      - name: Zapis w prywatnym repo
+        if: always()
+        run: |
+          git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
+          git add data/indexnow.json 2>/dev/null || true
+          git commit -qm "IndexNow $(date -u +%F) (publiczny runner, tymczasowo)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done

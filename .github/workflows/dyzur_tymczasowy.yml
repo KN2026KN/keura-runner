@@ -1,0 +1,31 @@
+# TYMCZASOWO 20.12 - 31.12.2026 (decyzja właściciela 20.12.2026: „делаем то что безопасно, остальное ждёт новых минут с 1 января”).
+# Prywatne minuty GitHub w KN2026KN/keura skończyły się 19.12.2026; od 01.01.2027 ten robot znów działa w keura, a ten plik nic nie robi (warunek daty).
+# Kod i dane w prywatnym keura (PRIV_TOKEN), logi kroków tylko w /tmp, po przebiegu kasowane (zz_sprzatanie_logow.yml).
+# Dyżur stron (keura.eu, baptysci-wejherowo.pl), poniedziałki: tylko strona/dyzur.py.
+# Kontrola rejestru zmian (bot/rejestr_kontrola.py, REJESTR_TOKEN) zostaje w keura - czeka na minuty.
+name: Keura - dyżur stron (publiczny, tymczasowo)
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+permissions: { contents: read }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+jobs:
+  czy:
+    runs-on: ubuntu-latest
+    outputs: { start: '${{ steps.c.outputs.start }}' }
+    steps:
+      - id: c
+        run: if [ "$(date -u +%F)" \< "2027-01-01" ]; then echo start=1 >> "$GITHUB_OUTPUT"; else echo start=0 >> "$GITHUB_OUTPUT"; fi
+  d:
+    needs: czy
+    if: needs.czy.outputs.start == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_TOKEN }}', fetch-depth: 1 }
+      - env: { TELEGRAM_TOKEN: '${{ secrets.TELEGRAM_TOKEN }}' }
+        run: pip install --quiet requests && python3 strona/dyzur.py
