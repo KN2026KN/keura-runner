@@ -45,11 +45,13 @@ jobs:
         run: |
           python3 skrypty/szukaj_www.py 0 podpowiedzi   # propozycje z podpowiedzi_www.txt, wynik do oceny
           python3 skrypty/szukaj_www.py ${{ github.event.inputs.ile || '400' }}
+      - name: Wyciąg z archiwum   # 21.12.2026 (właściciel, punkt 1): co tydzień numery, daty, jednostki i zakresy z zebranych certyfikatów
+        run: python3 skrypty/wyciag.py
       - name: Zapis
         run: |
           cp skrypty/scal.py /tmp/scal.py 2>/dev/null && git config merge.jsonscal.driver "python3 /tmp/scal.py %O %A %B"   # 12.12.2026: równoległe roboty - scalanie JSON
           git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
-          git add firmy_www.json www_kandydaci.json; git add www_podpowiedzi.json || true
+          git add firmy_www.json www_kandydaci.json wyciag.json wyciag_firmy.json; git add www_podpowiedzi.json || true
           git commit -qm "Szukanie www $(date -u +%Y-%m-%d) (publiczny runner)" || exit 0
           for i in 1 2 3 4; do git pull --rebase -q && git push -q && break; sleep 10; done
       - name: Zbieranie z nowych stron
