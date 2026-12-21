@@ -1,0 +1,38 @@
+# 21.12.2026 (właściciel, „1-3 да”): strony firm z list bez adresu WWW - z nazwy i domeny kraju, od razu „19443” na nich. Kod i wynik w prywatnym KN2026KN/keura. Logi do pliku.
+name: Keura - strony firm z nazwy (publiczny)
+on:
+  schedule:
+    - cron: '23 3 * * 6'
+  workflow_dispatch:
+    inputs:
+      min: { description: 'budżet minut', required: false, default: '75' }
+permissions: { contents: read, actions: write }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+concurrency: { group: www_nazwy, cancel-in-progress: false }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_KEURA }}', fetch-depth: 1 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python3 -m pip install -q --ignore-installed pip==26.3 && python3 -m pip install -q --uploaded-prior-to "$(date -u -d '-7 days' +%FT%TZ)" requests beautifulsoup4
+      - name: Skan
+        env: { SKAN_MIN: "${{ github.event.inputs.min || '75' }}" }
+        run: |
+          mkdir -p data/log; python3 narzedzia/listy/szukaj_www_list.py >> data/log/$(date -u +%F)-www-nazwy.txt 2>&1
+      - name: Zapis
+        run: |
+          git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
+          git add data/listy/www-z-nazwy.json data/log; git commit -qm "Strony firm z nazwy $(date -u +%F) (publiczny runner)" || exit 0
+          for i in 1 2 3 4; do git pull --rebase -q && git push -q && break; sleep 10; done
+      - name: Następna porcja   # tylko gdy ten przebieg coś sprawdził i coś zostało
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          L=$(tail -2 data/log/$(date -u +%F)-www-nazwy.txt); echo "$L"
+          Z=$(echo "$L" | grep -oP 'do sprawdzenia \K\d+' || echo 0); N=$(echo "$L" | grep -oP 'sprawdzone \K\d+' || echo 0)
+          if [ "$N" -gt 50 ] && [ "$Z" -gt "$N" ]; then gh api -X POST repos/${{ github.repository }}/actions/workflows/www_nazwy.yml/dispatches -f ref=main; fi
