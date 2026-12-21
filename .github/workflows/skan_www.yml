@@ -1,0 +1,32 @@
+# 21.12.2026: „19443” na stronach firm z list (równolegle, tylko publiczne strony). Kod i wynik w prywatnym KN2026KN/keura. Logi do pliku.
+name: Keura - skan stron firm z list (publiczny)
+on:
+  schedule:
+    - cron: '23 1 * * 6'
+  workflow_dispatch:
+    inputs:
+      min: { description: 'budżet minut', required: false, default: '75' }
+permissions: { contents: read }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+concurrency: { group: skan_www, cancel-in-progress: false }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_KEURA }}', fetch-depth: 1 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python3 -m pip install -q --ignore-installed pip==26.3 && python3 -m pip install -q --uploaded-prior-to "$(date -u -d '-7 days' +%FT%TZ)" requests beautifulsoup4
+      - name: Skan
+        env: { SKAN_MIN: "${{ github.event.inputs.min || '75' }}" }
+        run: |
+          mkdir -p data/log; python3 narzedzia/listy/skan_www.py >> data/log/$(date -u +%F)-skan-www.txt 2>&1
+      - name: Zapis
+        run: |
+          git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
+          git add data/listy/skan-www.json data/log; git commit -qm "Skan stron firm $(date -u +%F) (publiczny runner)" || exit 0
+          for i in 1 2 3 4; do git pull --rebase -q && git push -q && break; sleep 10; done
