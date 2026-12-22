@@ -56,7 +56,7 @@ jobs:
         run: |
           cp skrypty/scal.py /tmp/scal.py 2>/dev/null && git config merge.jsonscal.driver "python3 /tmp/scal.py %O %A %B"   # 12.12.2026: równoległe roboty - scalanie JSON
           git config user.name "keura-robot"; git config user.email "robot@keura.eu"
-          git add -A pliki teksty index.json stan.json raport.json 2>/dev/null || true
+          git add do_przegladarki.json -A pliki teksty index.json stan.json raport.json 2>/dev/null || true
           git commit -qm "archiwum: $(date +%F) (publiczny runner)" || true
           # 15.12.2026: ten sam dokument (ten sam sha) zapisany przez dwa roboty = inne bajty (szyfrowanie z losowym nonce) -> konflikt add/add w pliki/ lub teksty/; bierzemy wersję już wysłaną (treść ta sama)
           rozwiaz() { for n in $(seq 1 20); do u=$(git diff --name-only --diff-filter=U); [ -n "$u" ] || return 1; ! echo "$u" | grep -qv '^\(pliki\|teksty\)/' || return 1; echo "$u" | xargs git checkout --ours -- && echo "$u" | xargs git add -- || return 1; GIT_EDITOR=true git rebase --continue && return 0; done; return 1; }
