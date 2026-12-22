@@ -20,12 +20,12 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: python3 -m pip install -q --ignore-installed pip==26.3 && python3 -m pip install -q --uploaded-prior-to "$(date -u -d '-7 days' +%FT%TZ)" playwright && python -m playwright install --with-deps chromium
-      - run: python3 skrypty/przegladarka.py ${{ matrix.cz }} 8
+      - run: LISTA=przegladarka_lista2.json python3 skrypty/przegladarka.py ${{ matrix.cz }} 8 b
       - if: always()
         run: |
           cp skrypty/scal.py /tmp/scal.py && git config merge.jsonscal.driver "python3 /tmp/scal.py %O %A %B"
           git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
-          mkdir -p przegladarka; tail -c 6000 /tmp/przebieg.log > przegladarka/log_${{ matrix.cz }}.txt
+          mkdir -p przegladarka; tail -c 6000 /tmp/przebieg.log > przegladarka/log_b${{ matrix.cz }}.txt
           git add przegladarka kolejka.txt; git commit -qm "Przeglądarka cz. ${{ matrix.cz }} (publiczny runner)" || exit 0
           for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q && git push -q && break; git rebase --abort || true; sleep $((RANDOM % 15 + 3)); done
   po:
