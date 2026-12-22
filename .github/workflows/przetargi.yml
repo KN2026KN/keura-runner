@@ -1,9 +1,10 @@
 # 22.12.2026 (ZM-2026-030): zamówienia na szkolenia, wdrożenia i audyty w energetyce jądrowej (TED, BZP, UK, ITER / F4E) + zwycięzcy.
-# Dane publiczne (przebieg 3). Wynik w prywatnym KN2026KN/keura (data/przetargi). Logi do pliku, nie na publiczną stronę przebiegu.
+# Dane publiczne (przebieg 4). Wynik w prywatnym KN2026KN/keura (data/przetargi). Logi do pliku, nie na publiczną stronę przebiegu.
 name: Keura - zamówienia jądrowe (publiczny)
 on:
   schedule:
-    - cron: '37 1 * * 0'
+    # sobota po południu: harmonogram GitHub spóźnia się nawet o 9 h, a raport w bocie wychodzi w niedzielę rano (zbieranie.yml)
+    - cron: '37 13 * * 6'
   push:
     paths: ['.github/workflows/przetargi.yml']
   workflow_dispatch:
@@ -17,7 +18,7 @@ concurrency: { group: przetargi, cancel-in-progress: false }
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
         with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_KEURA }}', fetch-depth: 1 }
