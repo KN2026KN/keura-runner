@@ -1,5 +1,5 @@
-# 22.12.2026 (ZM-2026-030): zamówienia na szkolenia, wdrożenia i audyty w energetyce jądrowej (TED, BZP, UK, ITER / F4E) + zwycięzcy.
-# Dane publiczne (przebieg 4). Wynik w prywatnym KN2026KN/keura (data/przetargi). Logi do pliku, nie na publiczną stronę przebiegu.
+# 22.12.2026 (ZM-2026-031): zamówienia na szkolenia, wdrożenia i audyty w energetyce jądrowej (TED, BZP, UK, ITER / F4E) + zwycięzcy.
+# Dane publiczne. Wynik w prywatnym KN2026KN/keura (data/przetargi). Logi do pliku, nie na publiczną stronę przebiegu.
 name: Keura - zamówienia jądrowe (publiczny)
 on:
   schedule:
