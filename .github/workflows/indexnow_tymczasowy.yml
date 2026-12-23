@@ -33,11 +33,13 @@ jobs:
           python3 -m pip --version
           python3 -m pip install -q --uploaded-prior-to "$(date -u -d '-7 days' +%FT%TZ)" requests
           python3 -m pip show requests | head -2
-          python3 strona/indexnow.py zmienione
+      # 23.12.2026 (samokontrola): osobny krok - po nazwie kroku widać, czy padła instalacja, czy zgłoszenie (przyczyna w data/indexnow-diag.json)
+      - name: IndexNow
+        run: python3 strona/indexnow.py zmienione
       - name: Zapis w prywatnym repo
         if: always()
         run: |
           git config user.name "keura-robot"; git config user.email "keura-robot@users.noreply.github.com"
-          git add data/indexnow.json 2>/dev/null || true
+          for f in data/indexnow.json data/indexnow-diag.json; do git add "$f" 2>/dev/null || true; done
           git commit -qm "IndexNow $(date -u +%F) (publiczny runner, tymczasowo)" || exit 0
           for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
