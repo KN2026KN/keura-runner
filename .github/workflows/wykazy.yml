@@ -1,6 +1,6 @@
 # 24.12.2026 (ZM-2026-048): publiczne wykazy firm z uprawnieniami jądrowymi (Kanada, Chiny, Korea). Ręcznie. Wynik tylko w prywatnym repo.
 name: Keura - wykazy innych certyfikatów (publiczny)
-on: { workflow_dispatch: {} }
+on: { workflow_dispatch: { inputs: { co: { description: skrypt, default: wykazy_inne } } } }
 permissions: { contents: read }
 defaults: { run: { shell: 'bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"' } }
 concurrency: { group: wykazy, cancel-in-progress: false }
@@ -16,9 +16,9 @@ jobs:
       - run: python3 -m pip install -q requests beautifulsoup4
       - working-directory: cert
         env: { BUD: '50' }
-        run: python3 skrypty/wykazy_inne.py
+        run: python3 skrypty/${{ inputs.co }}.py
       - if: always()
         working-directory: cert
         run: |
           mkdir -p dziennik; tail -c 5000 /tmp/przebieg.log > dziennik/wykazy.txt; git config user.name keura-robot; git config user.email robot@keura.eu
-          git add wykazy_inne.json dziennik/wykazy.txt; git commit -qm "wykazy: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          git add wykazy_*.json dziennik/wykazy.txt; git commit -qm "wykazy: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
