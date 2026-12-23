@@ -27,6 +27,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_KEURA }}', fetch-depth: 1 }
+      # 23.12.2026 (samokontrola): python systemowy runnera odrzuca instalację pip od 22.12 - własny python jak w pozostałych workflow
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
       # 20.12.2026 (właściciel): biblioteki tylko w wersjach wydanych co najmniej 7 dni temu (ochrona przed podmienioną nową wersją, aktualizacja sama)
       - run: |
           python3 -m pip install -q --ignore-installed pip==26.3
