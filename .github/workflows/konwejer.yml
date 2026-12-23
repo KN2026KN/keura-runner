@@ -1,0 +1,55 @@
+# 23.12.2026 (właściciel: „2 robots”): robot 2 - konwejer. Każda firma i każde znalezisko przechodzi wszystkie kroki: strona firmy, przejście strony,
+# przeglądarka, dokumenty, odczyt. Stan w prywatnym KN2026KN/keura-certyfikaty (konwejer.json): przerwany przebieg niczego nie gubi. Logi tylko do pliku.
+# Robot 1 - zwiadowca: obserwator.yml (codziennie: wiadomości, rejestry jednostek) i listy.yml (raz w miesiącu: listy firm).
+name: Keura - konwejer ISO 19443 (publiczny)
+on:
+  schedule:
+    - cron: '37 1,7,13,19 * * *'
+  workflow_dispatch:
+permissions: { contents: read, actions: write }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+concurrency: { group: konwejer, cancel-in-progress: false }
+jobs:
+  k:
+    runs-on: ubuntu-latest
+    timeout-minutes: 125
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
+      - name: Znaleziska zwiadowcy
+        uses: actions/checkout@v5
+        continue-on-error: true
+        with: { repository: KN2026KN/keura, token: '${{ secrets.PRIV_KEURA }}', fetch-depth: 1, path: keura, sparse-checkout: data/obserwator/nowe, persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Narzędzia
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils tesseract-ocr tesseract-ocr-fra tesseract-ocr-deu tesseract-ocr-ita tesseract-ocr-spa tesseract-ocr-pol >/dev/null
+          python3 -m pip install -q --ignore-installed pip==26.3 && python3 -m pip install -q --uploaded-prior-to "$(date -u -d '-7 days' +%FT%TZ)" cryptography requests beautifulsoup4 rapidocr-onnxruntime pillow playwright
+      - name: Przeglądarka
+        continue-on-error: true
+        run: python -m playwright install --with-deps chromium
+      - name: Konwejer
+        id: k
+        working-directory: cert
+        env: { KCS_KLUCZ: '${{ secrets.KCS_KLUCZ }}', KEURA_DIR: '${{ github.workspace }}/keura', PYTHONUNBUFFERED: '1' }
+        run: python3 skrypty/konwejer.py przebieg 95
+      - name: Potwierdź przeniesienie dowodów na keura.eu
+        if: always()
+        continue-on-error: true
+        working-directory: cert
+        env: { KCS_KLUCZ: '${{ secrets.KCS_KLUCZ }}' }
+        run: python3 skrypty/potwierdz.py
+      - name: Dziennik w prywatnym repo
+        if: always()
+        continue-on-error: true
+        working-directory: cert
+        run: |
+          mkdir -p dziennik; tail -c 20000 /tmp/przebieg.log > dziennik/konwejer.txt; git config user.name keura-robot; git config user.email robot@keura.eu
+          git add dziennik; git commit -qm "konwejer: dziennik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+      - name: Następna porcja
+        if: steps.k.outputs.dalej == '1'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh api -X POST repos/${{ github.repository }}/actions/workflows/konwejer.yml/dispatches -f ref=main || true
