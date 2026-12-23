@@ -1,0 +1,24 @@
+# 24.12.2026 (ZM-2026-048): od kiedy jednostki mają akredytację ISO 19443. Uruchamiany ręcznie. Wynik tylko w prywatnym repo, w logu nic.
+name: Keura - akredytacje (publiczny)
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+defaults: { run: { shell: 'bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"' } }
+concurrency: { group: akredytacje, cancel-in-progress: false }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python3 -m pip install -q requests pypdf
+      - working-directory: cert
+        env: { BUD: '50' }
+        run: python3 skrypty/akredytacje.py
+      - if: always()
+        working-directory: cert
+        run: |
+          mkdir -p dziennik; tail -c 5000 /tmp/przebieg.log > dziennik/akredytacje.txt; git config user.name keura-robot; git config user.email robot@keura.eu
+          git add akredytacje_wynik.json dziennik/akredytacje.txt; git commit -qm "akredytacje: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
