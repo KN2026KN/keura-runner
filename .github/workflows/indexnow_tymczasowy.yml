@@ -35,7 +35,7 @@ jobs:
           python3 -m pip install -q --ignore-installed pip==26.3
           python3 -m pip --version
           python3 -m pip install -q --uploaded-prior-to "$(date -u -d '-7 days' +%FT%TZ)" requests
-          python3 -m pip show requests | head -2
+          python3 -m pip show requests | sed -n 1,2p
       # 23.12.2026 (samokontrola): osobny krok - po nazwie kroku widać, czy padła instalacja, czy zgłoszenie (przyczyna w data/indexnow-diag.json)
       - name: IndexNow
         run: python3 strona/indexnow.py zmienione
