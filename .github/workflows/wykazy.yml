@@ -1,6 +1,8 @@
-# 24.12.2026 (ZM-2026-048): publiczne wykazy firm z uprawnieniami jądrowymi (Kanada, Chiny, Korea). Ręcznie. Wynik tylko w prywatnym repo.
+# 24.12.2026 (ZM-2026-048): publiczne wykazy firm z uprawnieniami jądrowymi (Kanada, Chiny, Korea). Co niedzielę i ręcznie. Wynik tylko w prywatnym repo.
 name: Keura - wykazy innych certyfikatów (publiczny)
-on: { workflow_dispatch: { inputs: { co: { description: skrypt, default: wykazy_inne } } } }
+on:
+  schedule: [{ cron: '23 2 * * 0' }]
+  workflow_dispatch: { inputs: { co: { description: 'nnsa, tssa, cefri albo wszystkie', default: wszystkie } } }
 permissions: { contents: read }
 defaults: { run: { shell: 'bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"' } }
 concurrency: { group: wykazy, cancel-in-progress: false }
@@ -14,13 +16,16 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: python3 -m pip install -q requests beautifulsoup4
-      - if: inputs.co == 'cefri'
+      - if: inputs.co == 'cefri' || inputs.co == 'wszystkie' || github.event_name == 'schedule'
         run: python3 -m pip install -q playwright && python3 -m playwright install --with-deps chromium
       - working-directory: cert
         env: { BUD: '50' }
-        run: python3 skrypty/${{ inputs.co }}.py
+        run: |
+          co='${{ inputs.co || 'wszystkie' }}'; [ "$co" = wszystkie ] && co='nnsa tssa cefri'; zle=0
+          for x in $co; do case "$x" in nnsa|tssa|cefri|wykazy_inne) python3 skrypty/$x.py || zle=1;; esac; done
+          python3 skrypty/imp_wykazy.py || zle=1; exit $zle
       - if: always()
         working-directory: cert
         run: |
           mkdir -p dziennik; tail -c 5000 /tmp/przebieg.log > dziennik/wykazy.txt; git config user.name keura-robot; git config user.email robot@keura.eu
-          git add wykazy_*.json dziennik/wykazy.txt; git commit -qm "wykazy: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          git add wykazy_*.json imp_wykazy.json dziennik/wykazy.txt; git commit -qm "wykazy: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
