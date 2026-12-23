@@ -1,0 +1,24 @@
+# 23.12.2026 (ZM-2026-047): adresy firmowe ze stron firm dla „Potencjalni klienci”. Uruchamiany ręcznie. Dane i wynik tylko w prywatnym repo, w logu nic.
+name: Keura - adresy firm (publiczny)
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+defaults: { run: { shell: 'bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"' } }
+concurrency: { group: adresy, cancel-in-progress: false }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python3 -m pip install -q requests beautifulsoup4
+      - working-directory: cert
+        env: { MINUTY: '45' }
+        run: python3 skrypty/adresy_leady.py
+      - if: always()
+        working-directory: cert
+        run: |
+          mkdir -p dziennik; tail -c 5000 /tmp/przebieg.log > dziennik/adresy.txt; git config user.name keura-robot; git config user.email robot@keura.eu
+          git add leady_adresy_wynik.json dziennik/adresy.txt; git commit -qm "adresy firm: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
