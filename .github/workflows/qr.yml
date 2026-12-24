@@ -15,12 +15,14 @@ jobs:
         with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: python3 -m pip install -q zxing-cpp pypdfium2 pypdf pillow cryptography
+      - run: python3 -m pip install -q zxing-cpp pypdfium2 pypdf pillow cryptography requests beautifulsoup4
       - working-directory: cert
         env: { KCS_KLUCZ: '${{ secrets.KCS_KLUCZ }}', BUD: '50' }
-        run: python3 skrypty/qr.py
+        run: |
+          python3 skrypty/qr.py
+          python3 skrypty/qr_strony.py
       - if: always()
         working-directory: cert
         run: |
           mkdir -p dziennik; tail -c 5000 /tmp/przebieg.log > dziennik/qr.txt; git config user.name keura-robot; git config user.email robot@keura.eu
-          git add dziennik/qr.txt; [ ! -f qr.json ] || git add qr.json; git commit -qm "qr: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          git add dziennik/qr.txt; for f in qr.json qr_strony.json; do [ ! -f $f ] || git add $f; done; git commit -qm "qr: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
