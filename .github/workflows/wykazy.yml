@@ -2,7 +2,7 @@
 name: Keura - wykazy innych certyfikatów (publiczny)
 on:
   schedule: [{ cron: '23 2 * * 0' }]
-  workflow_dispatch: { inputs: { co: { description: 'nnsa, tssa, cefri, jednostki_wykazy albo wszystkie', default: wszystkie } } }
+  workflow_dispatch: { inputs: { co: { description: 'nnsa, tssa, cefri, jednostki_wykazy albo wszystkie', default: wszystkie }, ponow: { description: '1 = jeszcze raz strony z błędem', default: '' } } }
 permissions: { contents: read }
 defaults: { run: { shell: 'bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"' } }
 concurrency: { group: wykazy, cancel-in-progress: false }
@@ -15,11 +15,11 @@ jobs:
         with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: python3 -m pip install -q requests beautifulsoup4 pypdf
+      - run: python3 -m pip install -q requests beautifulsoup4 pypdf cryptography certifi
       - if: inputs.co == 'cefri' || inputs.co == 'wszystkie' || github.event_name == 'schedule'
         run: python3 -m pip install -q playwright && python3 -m playwright install --with-deps chromium
       - working-directory: cert
-        env: { BUD: '50' }
+        env: { BUD: '50', PONOW: '${{ inputs.ponow }}' }
         run: |
           co='${{ inputs.co || 'wszystkie' }}'; [ "$co" = wszystkie ] && co='nnsa tssa cefri kepic kta jednostki_wykazy leady_smk'; zle=0
           for x in $co; do case "$x" in nnsa|tssa|cefri|wykazy_inne|delibery|kepic|kta|jednostki_wykazy|asnr|klastry|asme_dok|leady_smk) python3 skrypty/$x.py || zle=1;; esac; done

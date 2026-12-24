@@ -15,7 +15,7 @@ jobs:
         with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert, sparse-checkout: skrypty }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: python3 -m pip install -q requests beautifulsoup4 pypdf
+      - run: python3 -m pip install -q requests beautifulsoup4 pypdf cryptography certifi
       - working-directory: cert
         env: { BUD: '45' }
         run: |
