@@ -1,0 +1,28 @@
+# 24.12.2026 (ZM-2026-067): firmy z wykazów jądrowych: strona firmy, wszystkie certyfikaty, projekty. Ręcznie i 12. dnia miesiąca; wynik tylko w prywatnym repo.
+name: Keura - certyfikaty firm z wykazów jądrowych (publiczny)
+on:
+  schedule: [{ cron: '19 2 12 * *' }]
+  workflow_dispatch:
+permissions: { contents: read }
+defaults: { run: { shell: 'bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"' } }
+concurrency: { group: wykazy-firm, cancel-in-progress: false }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert, sparse-checkout: skrypty }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python3 -m pip install -q requests beautifulsoup4 pypdf
+      - working-directory: cert
+        env: { BUD: '45' }
+        run: |
+          python3 skrypty/wykazy_www.py || true
+          python3 skrypty/leady_smk.py wykazy_firmy.json wykazy_dok.json
+      - if: always()
+        working-directory: cert
+        run: |
+          mkdir -p dziennik; tail -c 5000 /tmp/przebieg.log > dziennik/wykazy_firm.txt; git config user.name keura-robot; git config user.email robot@keura.eu
+          git add --sparse dziennik/wykazy_firm.txt wykazy_firmy.json; [ ! -f wykazy_dok.json ] || git add --sparse wykazy_dok.json; git commit -qm "wykazy firm: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
