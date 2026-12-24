@@ -21,8 +21,8 @@ jobs:
       - working-directory: cert
         env: { BUD: '50' }
         run: |
-          co='${{ inputs.co || 'wszystkie' }}'; [ "$co" = wszystkie ] && co='nnsa tssa cefri'; zle=0
-          for x in $co; do case "$x" in nnsa|tssa|cefri|wykazy_inne|delibery) python3 skrypty/$x.py || zle=1;; esac; done
+          co='${{ inputs.co || 'wszystkie' }}'; [ "$co" = wszystkie ] && co='nnsa tssa cefri kepic'; zle=0
+          for x in $co; do case "$x" in nnsa|tssa|cefri|wykazy_inne|delibery|kepic) python3 skrypty/$x.py || zle=1;; esac; done
           python3 skrypty/imp_wykazy.py || zle=1; exit $zle
       - if: always()
         working-directory: cert
