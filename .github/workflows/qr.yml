@@ -1,0 +1,26 @@
+# 24.12.2026 (ZM-2026-066): kody QR z certyfikatów w archiwum. Ręcznie i co poniedziałek; wynik tylko w prywatnym repo.
+name: Keura - kody QR z certyfikatów (publiczny)
+on:
+  schedule: [{ cron: '41 3 * * 1' }]
+  workflow_dispatch:
+permissions: { contents: read }
+defaults: { run: { shell: 'bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"' } }
+concurrency: { group: qr, cancel-in-progress: false }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python3 -m pip install -q zxing-cpp pypdfium2 pypdf pillow cryptography
+      - working-directory: cert
+        env: { KCS_KLUCZ: '${{ secrets.KCS_KLUCZ }}', BUD: '50' }
+        run: python3 skrypty/qr.py
+      - if: always()
+        working-directory: cert
+        run: |
+          mkdir -p dziennik; tail -c 5000 /tmp/przebieg.log > dziennik/qr.txt; git config user.name keura-robot; git config user.email robot@keura.eu
+          git add dziennik/qr.txt; [ ! -f qr.json ] || git add qr.json; git commit -qm "qr: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
