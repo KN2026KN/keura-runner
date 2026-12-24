@@ -1,0 +1,41 @@
+# 24.12.2026 (ZM-2026-059, właściciel: „лучшие методы, как эти бреши закрыть автоматически”): luki rejestru ISO 19443 z otwartych archiwów (Common Crawl, Wayback)
+# i z państwowego rejestru firm Francji. Wynik w prywatnym repo, log nie wypisuje adresów. Raz w miesiącu i na żądanie.
+name: Keura - luki rejestru (publiczny)
+on:
+  schedule:
+    - cron: '13 3 9 * *'
+  workflow_dispatch:
+permissions: { contents: read }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+concurrency: { group: luki, cancel-in-progress: false }
+jobs:
+  l:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Narzędzia
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils tesseract-ocr tesseract-ocr-fra tesseract-ocr-deu tesseract-ocr-ita tesseract-ocr-spa tesseract-ocr-pol >/dev/null
+          python3 -m pip install -q --ignore-installed pip==26.3 && python3 -m pip install -q --uploaded-prior-to "$(date -u -d '-7 days' +%FT%TZ)" cryptography requests beautifulsoup4 rapidocr-onnxruntime pillow
+      - name: Rejestr firm Francji
+        continue-on-error: true
+        working-directory: cert
+        run: |
+          python3 skrypty/rejestr_fr.py
+          python3 -c "import sys;sys.path.insert(0,'skrypty');sys.argv=['x'];import konwejer;konwejer.git('luki: rejestr FR')"
+      - name: Archiwa internetu
+        working-directory: cert
+        env: { KCS_KLUCZ: '${{ secrets.KCS_KLUCZ }}', MINUTY: '80', PYTHONUNBUFFERED: '1' }
+        run: python3 skrypty/indeksy.py
+      - name: Zapis
+        if: always()
+        working-directory: cert
+        run: |
+          mkdir -p dziennik; tail -c 8000 /tmp/przebieg.log > dziennik/luki.txt
+          python3 -c "import sys;sys.path.insert(0,'skrypty');sys.argv=['x'];import konwejer;konwejer.git('luki: archiwa')"
