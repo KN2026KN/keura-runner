@@ -9,7 +9,7 @@ concurrency: { group: wykazy, cancel-in-progress: false }
 jobs:
   a:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
         with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
@@ -21,11 +21,11 @@ jobs:
       - working-directory: cert
         env: { BUD: '50' }
         run: |
-          co='${{ inputs.co || 'wszystkie' }}'; [ "$co" = wszystkie ] && co='nnsa tssa cefri kepic kta jednostki_wykazy'; zle=0
-          for x in $co; do case "$x" in nnsa|tssa|cefri|wykazy_inne|delibery|kepic|kta|jednostki_wykazy|asnr|klastry|asme_dok) python3 skrypty/$x.py || zle=1;; esac; done
+          co='${{ inputs.co || 'wszystkie' }}'; [ "$co" = wszystkie ] && co='nnsa tssa cefri kepic kta jednostki_wykazy leady_smk'; zle=0
+          for x in $co; do case "$x" in nnsa|tssa|cefri|wykazy_inne|delibery|kepic|kta|jednostki_wykazy|asnr|klastry|asme_dok|leady_smk) python3 skrypty/$x.py || zle=1;; esac; done
           python3 skrypty/imp_wykazy.py || zle=1; exit $zle
       - if: always()
         working-directory: cert
         run: |
           mkdir -p dziennik; tail -c 5000 /tmp/przebieg.log > dziennik/wykazy.txt; git config user.name keura-robot; git config user.email robot@keura.eu
-          git add wykazy_*.json imp_wykazy.json dziennik/wykazy.txt; for f in asnr_listy.json klastry.json asme_dok.json; do [ ! -f $f ] || git add $f; done; git commit -qm "wykazy: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          git add wykazy_*.json imp_wykazy.json dziennik/wykazy.txt; for f in asnr_listy.json klastry.json asme_dok.json leady_dok.json; do [ ! -f $f ] || git add $f; done; git commit -qm "wykazy: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
