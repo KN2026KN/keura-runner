@@ -22,10 +22,10 @@ jobs:
         env: { BUD: '50' }
         run: |
           co='${{ inputs.co || 'wszystkie' }}'; [ "$co" = wszystkie ] && co='nnsa tssa cefri kepic kta jednostki_wykazy'; zle=0
-          for x in $co; do case "$x" in nnsa|tssa|cefri|wykazy_inne|delibery|kepic|kta|jednostki_wykazy|asnr) python3 skrypty/$x.py || zle=1;; esac; done
+          for x in $co; do case "$x" in nnsa|tssa|cefri|wykazy_inne|delibery|kepic|kta|jednostki_wykazy|asnr|klastry) python3 skrypty/$x.py || zle=1;; esac; done
           python3 skrypty/imp_wykazy.py || zle=1; exit $zle
       - if: always()
         working-directory: cert
         run: |
           mkdir -p dziennik; tail -c 5000 /tmp/przebieg.log > dziennik/wykazy.txt; git config user.name keura-robot; git config user.email robot@keura.eu
-          git add wykazy_*.json imp_wykazy.json dziennik/wykazy.txt; [ ! -f asnr_listy.json ] || git add asnr_listy.json; git commit -qm "wykazy: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          git add wykazy_*.json imp_wykazy.json dziennik/wykazy.txt; for f in asnr_listy.json klastry.json; do [ ! -f $f ] || git add $f; done; git commit -qm "wykazy: wynik" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
