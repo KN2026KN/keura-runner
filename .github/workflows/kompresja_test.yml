@@ -16,7 +16,7 @@ jobs:
         with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: python3 -m pip install -q pypdfium2 numpy pypdf pillow cryptography requests beautifulsoup4 && sudo apt-get install -y -qq ghostscript poppler-utils
+      - run: python3 -m pip install -q pypdfium2 numpy pypdf pillow pymupdf pikepdf cryptography requests beautifulsoup4 && sudo apt-get install -y -qq ghostscript poppler-utils
       - working-directory: cert
         env: { KCS_KLUCZ: '${{ secrets.KCS_KLUCZ }}' }
         run: |
