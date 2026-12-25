@@ -1,26 +1,28 @@
-# 25.12.2026 (ZM-2026-068): pomiar, ile miejsca oszczędza zmniejszenie plików archiwum. Tylko liczby, pliki bez zmian.
+# 25.12.2026 (ZM-2026-068): próbne zmniejszenie plików archiwum i porównanie jakości. Archiwum bez zmian, wynik tylko w prywatnym repo.
 name: Keura - pomiar rozmiaru archiwum (publiczny)
 on:
   workflow_dispatch:
+    inputs:
+      co: { description: 'licz albo pokaz', default: 'licz' }
 permissions: { contents: read }
 defaults: { run: { shell: 'bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"' } }
-concurrency: { group: kompresja, cancel-in-progress: false }
 jobs:
   a:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 150
+    strategy: { fail-fast: false, matrix: { k: "${{ fromJSON(inputs.co == 'pokaz' && '[0]' || '[0,1,2,3,4,5,6,7]') }}" } }
     steps:
       - uses: actions/checkout@v5
         with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: python3 -m pip install -q zxing-cpp pypdfium2 pypdf pillow cryptography requests beautifulsoup4 && sudo apt-get install -y -qq ghostscript qpdf poppler-utils
+      - run: python3 -m pip install -q pypdfium2 numpy pypdf pillow cryptography requests beautifulsoup4 && sudo apt-get install -y -qq ghostscript poppler-utils
       - working-directory: cert
         env: { KCS_KLUCZ: '${{ secrets.KCS_KLUCZ }}' }
         run: |
-          python3 skrypty/kompresja_test.py
+          if [ "${{ inputs.co }}" = "pokaz" ]; then python3 skrypty/kompresja_pelna.py pokaz porownanie_lista.json; else python3 skrypty/kompresja_pelna.py licz ${{ matrix.k }} 8; fi
       - if: always()
         working-directory: cert
         run: |
-          mkdir -p dziennik; tail -c 5000 /tmp/przebieg.log > dziennik/kompresja.txt; git config user.name keura-robot; git config user.email robot@keura.eu
-          git add dziennik/kompresja.txt; for f in kompresja_test.json; do [ ! -f $f ] || git add $f; done; git commit -qm "kompresja: pomiar" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          mkdir -p dziennik; tail -c 3000 /tmp/przebieg.log > dziennik/kompresja_${{ matrix.k }}.txt; git config user.name keura-robot; git config user.email robot@keura.eu
+          git add dziennik/kompresja_${{ matrix.k }}.txt; for f in kompresja_pelna_${{ matrix.k }}.json porownanie; do [ ! -e $f ] || git add $f; done; git commit -qm "kompresja: ${{ inputs.co }} ${{ matrix.k }}" || exit 0; for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 12 + 3)); done
