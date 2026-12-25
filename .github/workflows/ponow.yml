@@ -1,0 +1,24 @@
+# 25.12.2026 (ZM-2026-068): druga próba pobrania plików, które zapisały się nie do końca. Wynik tylko w prywatnym repo.
+name: Keura - druga próba plików (publiczny)
+on: { workflow_dispatch: }
+permissions: { contents: read }
+defaults: { run: { shell: 'bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"' } }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5] } }
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert, sparse-checkout: "/*\n!/pliki/\n", sparse-checkout-cone-mode: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python3 -m pip install -q pypdfium2 cryptography requests beautifulsoup4 && sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-fra tesseract-ocr-deu tesseract-ocr-ita tesseract-ocr-spa tesseract-ocr-pol
+      - working-directory: cert
+        env: { KCS_KLUCZ: '${{ secrets.KCS_KLUCZ }}' }
+        run: python3 skrypty/ponow.py ${{ matrix.k }} 6
+      - if: always()
+        working-directory: cert
+        run: |
+          mkdir -p dziennik; tail -c 3000 /tmp/przebieg.log > dziennik/ponow_${{ matrix.k }}.txt; git config user.name keura-robot; git config user.email robot@keura.eu
+          git add --sparse dziennik/ponow_${{ matrix.k }}.txt pliki teksty; for f in ponow_${{ matrix.k }}.json ponow_idx_${{ matrix.k }}.json; do [ ! -e $f ] || git add $f; done; git commit -qm "ponow ${{ matrix.k }}" || exit 0; for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 12 + 3)); done
