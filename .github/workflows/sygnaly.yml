@@ -3,9 +3,10 @@ name: Keura - oferty pracy z jakości na stronach firm (publiczny)
 on:
   schedule: [{ cron: '41 3 * * 0' }]
   workflow_dispatch:
+    inputs: { co: { description: 'oferty albo zrodla (spis stron z ofertami, 25.12.2026)', default: 'oferty' } }
 permissions: { contents: read }
 defaults: { run: { shell: 'bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"' } }
-concurrency: { group: sygnaly, cancel-in-progress: false }
+concurrency: { group: "sygnaly-${{ inputs.co || 'oferty' }}", cancel-in-progress: false }
 jobs:
   a:
     runs-on: ubuntu-latest
@@ -17,7 +18,8 @@ jobs:
         with: { python-version: '3.12' }
       - run: python3 -m pip install -q requests beautifulsoup4
       - working-directory: cert
-        run: python3 skrypty/praca_firm.py
+        run: |
+          if [ "${{ inputs.co }}" = "zrodla" ]; then PYTHONPATH=skrypty python3 skrypty/praca_zrodla.py; else python3 skrypty/praca_firm.py; fi
       - if: always()
         working-directory: cert
         run: |
