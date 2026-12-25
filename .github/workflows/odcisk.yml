@@ -26,4 +26,4 @@ jobs:
         working-directory: cert
         run: |
           mkdir -p dziennik; tail -c 8000 /tmp/przebieg.log > dziennik/odcisk.txt; git config user.name keura-robot; git config user.email robot@keura.eu
-          for f in odcisk_stan.json odcisk_nowe.json; do [ ! -f $f ] || git add $f; done; git add dziennik/odcisk.txt; git commit -qm "odcisk: wynik [skip ci]" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          for f in odcisk_stan.json odcisk_nowe.json braki_numerow.json kolejka_cc.txt; do [ ! -f $f ] || git add $f; done; git add dziennik/odcisk.txt; git commit -qm "odcisk: wynik [skip ci]" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
