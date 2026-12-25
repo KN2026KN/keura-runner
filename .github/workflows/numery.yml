@@ -1,0 +1,26 @@
+# 25.12.2026 (ZM-2026-079): numery certyfikatów po kolei w publicznym rejestrze jednostki. Raz w tygodniu. Wynik tylko w prywatnym repo.
+name: Keura - numery certyfikatów (publiczny)
+on:
+  schedule: [{ cron: '40 3 * * 2' }]
+  workflow_dispatch:
+    inputs: { bud: { description: 'minuty', default: '80' } }
+permissions: { contents: read }
+defaults: { run: { shell: 'bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"' } }
+concurrency: { group: numery, cancel-in-progress: false }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - working-directory: cert
+        env: { MINUTY: "${{ inputs.bud || '80' }}" }
+        run: python3 skrypty/numery.py
+      - if: always()
+        working-directory: cert
+        run: |
+          mkdir -p dziennik; tail -c 5000 /tmp/przebieg.log > dziennik/numery.txt; git config user.name keura-robot; git config user.email robot@keura.eu
+          [ -f numery.json ] && git add numery.json; git add dziennik/numery.txt; git commit -qm "numery: wynik [skip ci]" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
