@@ -1,0 +1,16 @@
+# 25.12.2026 (samokontrola): diagnoza - www.gov.pl od 24.12 „Network is unreachable” z runnera GitHub (obserwator, 4 źródła gov.pl).
+# Tylko odczyt publicznej strony, nic nie zapisuje. Wynik w logu kroku (publiczne dane: DNS i kody HTTP).
+name: Keura - diagnoza gov.pl (publiczny)
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          getent ahosts www.gov.pl || true
+          curl -4 -sS -o /dev/null -m 20 -w 'v4 %{http_code} %{remote_ip}\n' https://www.gov.pl/web/paa/aktualnosci || true
+          curl -6 -sS -o /dev/null -m 20 -w 'v6 %{http_code} %{remote_ip}\n' https://www.gov.pl/web/paa/aktualnosci || true
+          curl -4 -sS -o /dev/null -m 20 -w 'pej %{http_code}\n' https://ppej.pl/ || true
