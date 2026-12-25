@@ -1,0 +1,27 @@
+# 25.12.2026 (ZM-2026-077): certyfikaty ISO 19443 jako obrazy i załączniki na stronach firm, OCR. Ręcznie. Wynik tylko w prywatnym repo.
+name: Keura - certyfikaty jako obrazy (publiczny)
+on:
+  workflow_dispatch:
+    inputs: { bud: { description: 'minuty', default: '120' }, tylko: { description: 'id firm po przecinku', default: '' } }
+permissions: { contents: read }
+defaults: { run: { shell: 'bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"' } }
+concurrency: { group: obrazy, cancel-in-progress: false }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python3 -m pip install -q requests beautifulsoup4 pillow
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-fra poppler-utils
+      - working-directory: cert
+        env: { BUD: '${{ inputs.bud }}', TYLKO: '${{ inputs.tylko }}' }
+        run: python3 skrypty/obraz_cert.py
+      - if: always()
+        working-directory: cert
+        run: |
+          mkdir -p dziennik; tail -c 5000 /tmp/przebieg.log > dziennik/obrazy.txt; git config user.name keura-robot; git config user.email robot@keura.eu
+          [ -f obraz_cert.json ] && git add obraz_cert.json obrazy_cert; git add dziennik/obrazy.txt; git commit -qm "obrazy: wynik [skip ci]" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
