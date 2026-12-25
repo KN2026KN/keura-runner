@@ -1,0 +1,29 @@
+# 25.12.2026 (ZM-2026-086): certyfikaty ISO 19443 w otwartym spisie internetu Common Crawl (dowolne strony świata). Wynik tylko w prywatnym repo, log nie wypisuje adresów.
+name: Keura - odcisk certyfikatu (publiczny)
+on:
+  schedule: [{ cron: '37 1 * * 3,6' }]
+  workflow_dispatch:
+    inputs: { minuty: { description: 'minuty', default: '100' }, ile: { description: 'ile ostatnich spisów', default: '1' } }
+permissions: { contents: read }
+defaults: { run: { shell: 'bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"' } }
+concurrency: { group: odcisk, cancel-in-progress: false }
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils tesseract-ocr tesseract-ocr-fra tesseract-ocr-deu tesseract-ocr-ita tesseract-ocr-spa tesseract-ocr-pol >/dev/null
+          python3 -m pip install -q --ignore-installed pip==26.3 && python3 -m pip install -q --uploaded-prior-to "$(date -u -d '-7 days' +%FT%TZ)" duckdb cryptography requests beautifulsoup4
+      - working-directory: cert
+        env: { KCS_KLUCZ: '${{ secrets.KCS_KLUCZ }}', MINUTY: "${{ inputs.minuty || '100' }}", ILE: "${{ inputs.ile || '1' }}", PYTHONUNBUFFERED: '1' }
+        run: python3 skrypty/odcisk.py
+      - if: always()
+        working-directory: cert
+        run: |
+          mkdir -p dziennik; tail -c 8000 /tmp/przebieg.log > dziennik/odcisk.txt; git config user.name keura-robot; git config user.email robot@keura.eu
+          for f in odcisk_stan.json odcisk_nowe.json; do [ ! -f $f ] || git add $f; done; git add dziennik/odcisk.txt; git commit -qm "odcisk: wynik [skip ci]" || exit 0; for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
