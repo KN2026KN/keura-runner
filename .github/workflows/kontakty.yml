@@ -1,0 +1,33 @@
+# 26.12.2026 (ZM-2026-091): strony i profile w mediach społecznościowych jednostek, obiektów i konkurentów z rejestru ISO 19443. Raz w miesiącu i na żądanie.
+# Wynik w prywatnym repo, log nie wypisuje adresów.
+name: Keura - kontakty (publiczny)
+on:
+  schedule: [{ cron: '23 3 4 * *' }]
+  workflow_dispatch:
+permissions: { contents: read }
+defaults:
+  run:
+    shell: bash -c "bash -eo pipefail {0} >> /tmp/przebieg.log 2>&1"
+concurrency: { group: kontakty, cancel-in-progress: false }
+jobs:
+  k:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: { repository: KN2026KN/keura-certyfikaty, token: '${{ secrets.PRIV_CERT }}', fetch-depth: 1, ref: main, path: cert }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Narzędzia
+        run: python3 -m pip install -q --uploaded-prior-to "$(date -u -d '-7 days' +%FT%TZ)" requests beautifulsoup4 || python3 -m pip install -q requests beautifulsoup4
+      - name: Odczyt
+        working-directory: cert
+        run: python3 skrypty/kontakty.py
+      - name: Zapis
+        if: always()
+        working-directory: cert
+        run: |
+          mkdir -p dziennik; tail -c 8000 /tmp/przebieg.log > dziennik/kontakty.txt
+          git config user.name keura-robot; git config user.email robot@keura.eu
+          git add kontakty_wynik.json dziennik/kontakty.txt; git commit -qm "kontakty: odczyt [skip ci]"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase --autostash && git push -q && exit 0; sleep $((i*7)); done; exit 1
